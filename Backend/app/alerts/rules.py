@@ -152,10 +152,10 @@ def after_reading(
     if fill is not None and fill < EMPTIED_BELOW:
         resolve_alert(session, the_bin.id, AlertType.DUE, now, changes)
         resolve_alert(session, the_bin.id, AlertType.URGENT, now, changes)
-    if crossed_up(fill_before, fill, due_threshold):
+    if fill is not None and crossed_up(fill_before, fill, due_threshold):
         message = f"{the_bin.id} is {percent(fill)} full."
         open_alert(session, the_bin, AlertType.DUE, message, now, changes)
-    if crossed_up(fill_before, fill, urgent_threshold):
+    if fill is not None and crossed_up(fill_before, fill, urgent_threshold):
         message = f"{the_bin.id} is {percent(fill)} full. Empty it now."
         open_alert(session, the_bin, AlertType.URGENT, message, now, changes)
 

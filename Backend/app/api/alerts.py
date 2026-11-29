@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Any
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, field_serializer
@@ -22,7 +23,7 @@ NOT_FOUND = {404: "`not_found`: no alert with this ID."}
 ALREADY_RESOLVED = {409: "`conflict`: the alert is already resolved."}
 SORTS = {"created_at": Alert.created_at.asc(), "-created_at": Alert.created_at.desc()}
 
-EXAMPLE = {
+EXAMPLE: dict[str, Any] = {
     "id": 41,
     "bin_id": "BIN-001",
     "type": "due",

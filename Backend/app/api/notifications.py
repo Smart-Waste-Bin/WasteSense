@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api/notifications", tags=["notifications"])
 
 NOT_FOUND = {404: "`not_found`: no notification with this ID for you."}
 
-EXAMPLE = {
+EXAMPLE: dict[str, Any] = {
     "id": 15,
     "type": "alert",
     "title": "Bin due for collection",
@@ -99,13 +99,14 @@ def list_notifications(
     description="Mark all my notifications as read. `updated` is how many changed.",
 )
 def read_all(db: Session = Depends(get_db), user: User = Depends(get_current_user)):
-    result = db.execute(
+    changed = db.scalars(
         update(Notification)
         .where(Notification.user_id == user.id, Notification.is_read.is_(False))
         .values(is_read=True)
-    )
+        .returning(Notification.id)
+    ).all()
     db.commit()
-    return ReadAllOut(updated=result.rowcount)
+    return ReadAllOut(updated=len(changed))
 
 
 @router.post(
