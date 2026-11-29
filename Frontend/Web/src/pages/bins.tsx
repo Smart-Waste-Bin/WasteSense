@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { deleteBin, getBin, getBins, type BinRecord } from "@/auth";
-import { BinFormDrawer } from "@/components/bins/bin-form-drawer";
+import { BinFormPage } from "@/components/bins/bin-form-drawer";
 import { BINS_QUERY_KEY } from "@/lib/bins";
 import { Button } from "@/components/ui/button";
 import {
@@ -212,6 +212,23 @@ function Bins({ userRole }: BinsProps) {
     sortOptions.find((option) => option.value === sort)?.label ?? "Bin ID";
   const firstResult = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
   const lastResult = Math.min(page * PAGE_SIZE, total);
+
+  if (dialogMode === "create" || dialogMode === "edit") {
+    return (
+      <main className="mx-auto w-full max-w-[1440px] min-w-0 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <BinFormPage
+          bin={dialogMode === "edit" ? selectedBin : null}
+          onClose={closeDialog}
+          onSaved={() => {
+            if (dialogMode === "create") setPage(1);
+            setDialogMode(null);
+            setSelectedBin(null);
+            refreshBins();
+          }}
+        />
+      </main>
+    );
+  }
 
   return (
     <main className="mx-auto w-full max-w-[1440px] min-w-0 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
@@ -502,18 +519,6 @@ function Bins({ userRole }: BinsProps) {
           )}
         </DialogContent>
       </Dialog>
-
-      <BinFormDrawer
-        open={dialogMode === "create" || dialogMode === "edit"}
-        bin={dialogMode === "edit" ? selectedBin : null}
-        onClose={closeDialog}
-        onSaved={() => {
-          if (dialogMode === "create") setPage(1);
-          setDialogMode(null);
-          setSelectedBin(null);
-          refreshBins();
-        }}
-      />
     </main>
   );
 }
