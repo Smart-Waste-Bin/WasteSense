@@ -3,14 +3,7 @@ import { toast } from "sonner"
 import { createBin, updateBin, type BinRecord } from "@/auth"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet"
+import { ArrowLeft } from "lucide-react"
 import { LocationPicker, type LatLng } from "./location-picker"
 
 const DEFAULT_DUE_THRESHOLD = 70
@@ -163,128 +156,133 @@ function BinForm({ bin, onCancel, onSaved }: BinFormProps) {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex-1 space-y-4 overflow-y-auto px-4">
-        <Field label="Name" error={errors.name}>
-          <Input
-            value={form.name}
-            placeholder="Queens Hall"
-            aria-invalid={Boolean(errors.name)}
-            onChange={(event) => update("name", event.target.value)}
-          />
-        </Field>
-        <Field label="Bin ID" error={errors.id}>
-          <Input
-            value={form.id}
-            placeholder="BIN-006"
-            disabled={!isNew}
-            aria-invalid={Boolean(errors.id)}
-            onChange={(event) => update("id", event.target.value.toUpperCase())}
-          />
-        </Field>
-        <Field label="Sensor ID (optional)" error={errors.sensor_id}>
-          <Input
-            value={form.sensor_id}
-            aria-invalid={Boolean(errors.sensor_id)}
-            onChange={(event) => update("sensor_id", event.target.value)}
-          />
-        </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Depth (cm)" error={errors.depth_cm}>
-            <Input
-              type="number"
-              min="30"
-              max="200"
-              value={form.depth_cm}
-              aria-invalid={Boolean(errors.depth_cm)}
-              onChange={(event) => update("depth_cm", event.target.value)}
-            />
-          </Field>
-          <Field label="Volume (L)" error={errors.volume_l}>
-            <Input
-              type="number"
-              min="1"
-              value={form.volume_l}
-              aria-invalid={Boolean(errors.volume_l)}
-              onChange={(event) => update("volume_l", event.target.value)}
-            />
-          </Field>
-        </div>
-        <Field label={`Due threshold: ${form.due_threshold}%`}>
-          <input
-            type="range"
-            min="50"
-            max="95"
-            step="1"
-            className="w-full accent-primary"
-            value={form.due_threshold}
-            onChange={(event) => update("due_threshold", Number(event.target.value))}
-          />
-        </Field>
-        <div className="space-y-1.5 text-sm font-medium">
-          <span>Location</span>
-          <LocationPicker value={form.location} onChange={(value) => update("location", value)} />
-          {errors.location && (
-            <span className="block text-xs font-normal text-red-700">{errors.location}</span>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-5 text-sm">
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={form.is_physical}
-              onChange={(event) => update("is_physical", event.target.checked)}
-            />
-            Physical bin
-          </label>
-          {!isNew && (
-            <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={form.maintenance}
-                onChange={(event) => update("maintenance", event.target.checked)}
+    <form noValidate onSubmit={handleSubmit} className="space-y-6">
+      <div>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <div className="space-y-4">
+            <Field label="Name" error={errors.name}>
+              <Input
+                value={form.name}
+                placeholder="Queens Hall"
+                aria-invalid={Boolean(errors.name)}
+                onChange={(event) => update("name", event.target.value)}
               />
-              Maintenance mode
-            </label>
-          )}
+            </Field>
+            <Field label="Bin ID" error={errors.id}>
+              <Input
+                value={form.id}
+                placeholder="BIN-006"
+                disabled={!isNew}
+                aria-invalid={Boolean(errors.id)}
+                onChange={(event) => update("id", event.target.value.toUpperCase())}
+              />
+            </Field>
+            <Field label="Sensor ID (optional)" error={errors.sensor_id}>
+              <Input
+                value={form.sensor_id}
+                aria-invalid={Boolean(errors.sensor_id)}
+                onChange={(event) => update("sensor_id", event.target.value)}
+              />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="Depth (cm)" error={errors.depth_cm}>
+                <Input
+                  type="number"
+                  min="30"
+                  max="200"
+                  value={form.depth_cm}
+                  aria-invalid={Boolean(errors.depth_cm)}
+                  onChange={(event) => update("depth_cm", event.target.value)}
+                />
+              </Field>
+              <Field label="Volume (L)" error={errors.volume_l}>
+                <Input
+                  type="number"
+                  min="1"
+                  value={form.volume_l}
+                  aria-invalid={Boolean(errors.volume_l)}
+                  onChange={(event) => update("volume_l", event.target.value)}
+                />
+              </Field>
+            </div>
+            <Field label={`Due threshold: ${form.due_threshold}%`}>
+              <input
+                type="range"
+                min="50"
+                max="95"
+                step="1"
+                className="w-full accent-primary"
+                value={form.due_threshold}
+                onChange={(event) => update("due_threshold", Number(event.target.value))}
+              />
+            </Field>
+            <div className="flex flex-wrap gap-5 text-sm">
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={form.is_physical}
+                  onChange={(event) => update("is_physical", event.target.checked)}
+                />
+                Physical bin
+              </label>
+              {!isNew && (
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={form.maintenance}
+                    onChange={(event) => update("maintenance", event.target.checked)}
+                  />
+                  Maintenance mode
+                </label>
+              )}
+            </div>
+            {formError && (
+              <p role="alert" className="text-sm text-red-700">
+                {formError}
+              </p>
+            )}
+          </div>
+          <div className="space-y-1.5 text-sm font-medium">
+            <span>Location</span>
+            <LocationPicker value={form.location} onChange={(value) => update("location", value)} />
+            {errors.location && (
+              <span className="block text-xs font-normal text-red-700">{errors.location}</span>
+            )}
+          </div>
         </div>
-        {formError && (
-          <p role="alert" className="text-sm text-red-700">
-            {formError}
-          </p>
-        )}
       </div>
-      <SheetFooter className="flex-row justify-end">
+      <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" onClick={onCancel} disabled={isSaving}>
           Cancel
         </Button>
         <Button type="submit" disabled={isSaving}>
           {isSaving ? "Saving..." : isNew ? "Add bin" : "Save changes"}
         </Button>
-      </SheetFooter>
+      </div>
     </form>
   )
 }
 
-type BinFormDrawerProps = {
-  open: boolean
+type BinFormPageProps = {
   bin: BinRecord | null
   onClose: () => void
   onSaved: (bin: BinRecord) => void
 }
 
-export function BinFormDrawer({ open, bin, onClose, onSaved }: BinFormDrawerProps) {
+export function BinFormPage({ bin, onClose, onSaved }: BinFormPageProps) {
   return (
-    <Sheet open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <SheetContent side="right" className="w-full sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle>{bin ? `Edit ${bin.id}` : "Add bin"}</SheetTitle>
-          <SheetDescription>
-            {bin ? "Change the bin's details or move its pin." : "Fill in the details and drop a pin on the map."}
-          </SheetDescription>
-        </SheetHeader>
-        {open && <BinForm bin={bin} onCancel={onClose} onSaved={onSaved} />}
-      </SheetContent>
-    </Sheet>
+    <div className="space-y-6">
+      <div>
+        <Button type="button" variant="ghost" size="sm" className="-ml-2 mb-3" onClick={onClose}>
+          <ArrowLeft />
+          Back to bins
+        </Button>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-950">{bin ? `Edit ${bin.id}` : "Add bin"}</h1>
+        <p className="text-sm text-slate-500">
+          {bin ? "Change the bin's details or move its pin." : "Fill in the details and set the bin's location."}
+        </p>
+      </div>
+      <BinForm bin={bin} onCancel={onClose} onSaved={onSaved} />
+    </div>
   )
 }
