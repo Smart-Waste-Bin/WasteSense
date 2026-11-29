@@ -7,10 +7,10 @@ to each other. If the code and this file disagree, this file wins and the code g
 
 | | |
 | --- | --- |
-| Version | 1.6 |
-| Date | 2026-11-18 |
+| Version | 1.7 |
+| Date | 2026-11-29 |
 | Status | Draft - awaiting approval |
-| Tickets | SET-03 (FR-04, FR-15), AUTH-01 (FR-24, FR-26, FR-27), BE-02 (FR-10, FR-11), BE-04 (FR-15, FR-33), BE-07 (FR-13, FR-34), BE-08 (FR-12) |
+| Tickets | SET-03 (FR-04, FR-15), AUTH-01 (FR-24, FR-26, FR-27), BE-02 (FR-10, FR-11), BE-04 (FR-15, FR-33), BE-07 (FR-13, FR-34), BE-08 (FR-12), ALR-01 (FR-19, FR-20, FR-21) |
 
 ### Approval
 
@@ -40,6 +40,7 @@ to each other. If the code and this file disagree, this file wins and the code g
 | 1.4 | BE-06 | Real-time monitoring: the device measures about every second and sends a reading when `fill` changes by 2 or more, plus a heartbeat reading if nothing was sent for `reporting_interval_s` (section 3). Message format unchanged, so nothing changes for the backend or the frontend. |
 | 1.5 | BE-07 | New `GET /api/bins/{id}/quality` (received, expected, missing, duplicates, late, rejected) and `GET /api/bins/{id}/rejected` (the messages that were not stored, with their reason). |
 | 1.6 | BE-08 | `POST /api/collections` details (idempotent, sets the stop to emptied, publishes `emptied`) and `GET /api/collections` filters. Sensor confirmation rule. Collection fields `confirmed_at`, `unconfirmed_at`, `confirmation`. New notification type `collection_unconfirmed`. Admin and supervisor may also record a collection (write rule, section 6). |
+| 1.7 | ALR-01 | Alert rules: when the backend opens and resolves `due`, `urgent`, `offline` and `battery` alerts by itself. New notification type `alert`. An alert the backend resolves is sent as `alert_updated`. |
 
 ## 1. Naming and common rules
 
@@ -1127,6 +1128,30 @@ Fields come from `Backend/app/models/alerts.py`:
 | `type` | `due`, `urgent`, `offline`, `battery` |
 | `state` | `open`, `acknowledged`, `resolved` |
 | `acknowledged_by` | user UUID, or `null` |
+
+### Alert rules
+
+The backend opens and resolves alerts by itself, right after the bin's status is updated
+(after each stored reading, an `offline` status message, and the 60 s offline check).
+
+| Type | Opens when | Resolves by itself when |
+| --- | --- | --- |
+| `due` | `fill` goes from under the due threshold to at or over it | `fill` is under 20 (emptied) |
+| `urgent` | `fill` goes from under the urgent threshold to at or over it | `fill` is under 20 (emptied) |
+| `offline` | the bin's status becomes `offline` | a reading comes in again |
+| `battery` | `battery` goes from 20 or more to under 20 | `battery` is over 30 |
+
+- The thresholds are the bin's own `due_threshold` and `urgent_threshold`, or the values from
+  `settings` when those are `null` (the same ones the bin's status uses).
+  A bin's first reading counts as coming from 0, so a first reading of 75 opens `due`.
+- Only one open or acknowledged alert per bin and type. So fill 65, 72, 75, 74 opens one
+  `due` alert, not three. After it is resolved, the next crossing opens a new one.
+- A bin in maintenance gets no new alerts.
+- Every new alert is sent as `alert_created`, and every active supervisor gets a saved
+  `notification` of type `alert`, with `data` `{"alert_id": 41, "bin_id": "BIN-001", "alert_type": "due"}`.
+  Its `title` is `Bin due for collection`, `Bin urgent`, `Bin offline` or `Low battery`, and its
+  `body` is the alert's `message`.
+- An alert the backend resolves is sent as `alert_updated` with `state` `resolved`.
 
 ## 7. WebSocket
 

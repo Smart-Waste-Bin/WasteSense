@@ -103,7 +103,8 @@ def test_status_is_updated_after_every_reading(session, emitted):
     handle_reading(session, "bins/BIN-001/readings", reading(2, 91, NOW), NOW)
     assert session.get(Bin, "BIN-001").status == "urgent"
 
-    assert [data["status"] for _, data in emitted] == ["due", "urgent"]
+    updates = [data for kind, data in emitted if kind == "bin_updated"]
+    assert [data["status"] for data in updates] == ["due", "urgent"]
 
 
 def test_bin_updated_event_matches_the_contract(session, emitted):

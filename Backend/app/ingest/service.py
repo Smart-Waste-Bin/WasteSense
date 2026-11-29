@@ -8,12 +8,13 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.alerts.rules import after_offline, after_reading
 from app.collections.service import confirm_with_reading
 from app.core import events
 from app.ingest.validation import bin_id_from_topic, check_reading, is_late
 from app.models import Bin, Reading, RejectedReading, Setting
 from app.models.enums import BinStatus
-from app.status.engine import bin_updated_data, refresh_bin
+from app.status.engine import bin_updated_data, load_global_settings, refresh_bin, settings_for
 
 log = logging.getLogger(__name__)
 
@@ -83,6 +84,8 @@ def handle_reading(session: Session, topic: str, payload: bytes, now: datetime) 
 
     the_bin = get_live_bin(session, reading.bin_id)
     assert the_bin is not None
+    fill_before = the_bin.last_fill
+    battery_before = the_bin.last_battery
     the_bin.last_seen_at = now
     # A late reading goes into history but must not overwrite a newer fill.
     if newer_saved is None:
@@ -91,10 +94,21 @@ def handle_reading(session: Session, topic: str, payload: bytes, now: datetime) 
     refresh_bin(session, the_bin, now)
     # BE-08: this reading may prove a recent collection emptied the bin.
     confirm_with_reading(session, reading.bin_id, int(reading.fill), taken_at, now)
+    thresholds = settings_for(the_bin, load_global_settings(session))
+    alert_changes = after_reading(
+        session,
+        the_bin,
+        fill_before,
+        battery_before,
+        thresholds.due_threshold,
+        thresholds.urgent_threshold,
+        now,
+    )
 
     session.commit()
     # last_seen_at always changes, so dashboards always get the update.
     events.emit("bin_updated", bin_updated_data(the_bin))
+    alert_changes.emit()
     return "stored"
 
 
@@ -116,6 +130,7 @@ def handle_status(
         return "malformed"
 
     changed = False
+    alert_changes = None
     if state == "online":
         # A retained message is old news from before we connected, so it says nothing about now.
         if not retained:
@@ -126,6 +141,7 @@ def handle_status(
         if not the_bin.maintenance and the_bin.status != BinStatus.OFFLINE.value:
             the_bin.status = BinStatus.OFFLINE.value
             changed = True
+            alert_changes = after_offline(session, the_bin, f"{the_bin.id} went offline.", now)
     else:
         log.info("Unknown state %r on %s, ignored", state, topic)
         return "malformed"
@@ -133,4 +149,6 @@ def handle_status(
     session.commit()
     if changed:
         events.emit("bin_updated", bin_updated_data(the_bin))
+    if alert_changes is not None:
+        alert_changes.emit()
     return state
