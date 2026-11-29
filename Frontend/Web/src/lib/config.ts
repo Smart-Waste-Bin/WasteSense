@@ -25,4 +25,5 @@ export const config = {
   mapCenter: readLatLng(env.VITE_MAP_CENTER as string | undefined, [6.6885, -1.6244]),
   mapZoom: readNumber(env.VITE_MAP_ZOOM as string | undefined, 13),
   mapMaxZoom: readNumber(env.VITE_MAP_MAX_ZOOM as string | undefined, 19),
+  geocodeUrl: (env.VITE_GEOCODE_URL as string | undefined) || "https://nominatim.openstreetmap.org/search",
 }
