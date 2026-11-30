@@ -33,6 +33,10 @@ different address, create `Frontend/Web/.env.local` and add:
 VITE_API_URL=http://localhost:8000
 ```
 
+To use the team's hosted backend instead of running one yourself, set it to
+`http://3.9.30.110:8000` and restart `npm run dev`. See
+[`Docs/hosting.md`](../../Docs/hosting.md).
+
 All settings, including the live map tiles and start position, are listed in
 [`.env.example`](./.env.example).
 

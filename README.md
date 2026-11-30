@@ -132,6 +132,19 @@ Run these again only when needed:
 
 To stop: `docker compose down`. To also wipe the database: `docker compose down -v`.
 
+## Hosted server
+
+The team backend also runs on AWS at `http://3.9.30.110:8000`, and the web dashboard at
+`http://3.9.30.110`, so the apps and the ESP32 bins can use it without Docker on your laptop.
+It runs `main`, but it does not update by itself when `main` changes. After new code is merged,
+update the backend and the web dashboard with:
+
+```bash
+ssh -i smartbin-key.pem ubuntu@3.9.30.110 "~/update.sh"
+```
+
+Only Joshua has `smartbin-key.pem`, so ask him to run it. How the server was set up and how to
+point the web app or a bin at it: [`Docs/hosting.md`](Docs/hosting.md).
 
 ## CI
 
