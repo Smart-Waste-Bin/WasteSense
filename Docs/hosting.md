@@ -38,8 +38,8 @@ server with open ports, not a simple web hosting service.
 8. Built the web dashboard on the server with its API address set to `http://3.9.30.110:8000`,
    and served it with nginx on port 80, so anyone can open it at `http://3.9.30.110` without
    running `npm run dev`.
-9. Wrote one update script (`~/update.sh`) that pulls `main` and updates both the backend and the
-   web dashboard.
+9. Set the server to update itself: every 2 minutes it checks GitHub, and when `main` changes it
+   pulls the new code and updates both the backend and the web dashboard.
 
 ## Setup details
 
@@ -72,6 +72,10 @@ server with open ports, not a simple web hosting service.
    `smartbin-web` (`--restart unless-stopped`) serves that folder on port 80. Its config,
    `~/nginx-web.conf`, sends every unknown path to `index.html`, so links like `/bins` work
    after a page refresh.
+9. **Starts by itself after a reboot.** `~/WasteSense/docker-compose.override.yml` (on the server
+   only, not in the repo) sets `restart: unless-stopped` on db, mqtt, backend and simulator.
+   Docker reads it automatically, so after a Stop/Start or Reboot in AWS everything comes back
+   within about a minute. Laptops are not affected.
 
 ## Using it
 
@@ -97,16 +101,16 @@ and the device password. Use port `1883`, not `8883`, for now (see the limits be
 
 ## Updating the server
 
-Pushing or merging to `main` does **not** update the server. After new code is merged (backend or
-web), Joshua runs:
+The server updates itself. Every 2 minutes it checks GitHub, and when `main` has a new commit it
+runs `~/update.sh`: pull `main`, rebuild and restart the backend (`docker compose up -d --build`),
+then rebuild the web dashboard. A merge to `main` is live a few minutes later. Migrations run
+automatically when the backend starts, and the database data is kept.
 
-```bash
-ssh -i smartbin-key.pem ubuntu@3.9.30.110 "~/update.sh"
-```
-
-`~/update.sh` pulls `main`, rebuilds and restarts the backend (`docker compose up -d --build`),
-then rebuilds the web dashboard. It takes a few minutes. Migrations run automatically when the
-backend starts, and the database data is kept.
+- The check is a cron job (`crontab -l` on the server) that runs `~/auto-update.sh`. A lock stops
+  two updates running at once.
+- Each update is logged in `~/update.log` on the server. If a change doesn't show up, look there:
+  `ssh -i smartbin-key.pem ubuntu@3.9.30.110 "tail -30 ~/update.log"`.
+- To update right away without waiting: `ssh -i smartbin-key.pem ubuntu@3.9.30.110 "~/update.sh"`.
 
 ## Cost
 
@@ -121,8 +125,5 @@ end date are in Billing and Cost Management -> Credits.
   passwords travel unencrypted, and `COOKIE_SECURE` stays `false` on the server.
 - **MQTT TLS (8883) does not work for the bins yet.** The broker's certificate is the dev one and
   is only valid for `localhost` and `mqtt`, not for `3.9.30.110`.
-- **No restart after a reboot.** `docker-compose.yml` has no `restart:` policy, so if AWS restarts
-  the instance, the backend stays down until someone runs
-  `ssh -i smartbin-key.pem ubuntu@3.9.30.110 "cd ~/WasteSense && sudo docker compose up -d"`.
 - **SSH is open to one IP.** If Joshua's IP changes, the new IP has to be added to the SSH rule in
   `smartbin-sg` before he can log in.
