@@ -5,6 +5,7 @@ import { Navbar } from "./components/dashboard/navbar";
 import { Sidebar } from "./components/dashboard/sidebar";
 import { Settings } from "./pages/settings";
 import { LiveMap } from "./pages/live-map";
+import { Alerts } from "./pages/alerts";
 import { Login } from "./components/auth/login";
 import { SidebarInset, SidebarProvider } from "./components/ui/sidebar";
 import { getCurrentUser, logout, type AuthUser } from "./auth";
@@ -75,7 +76,7 @@ function App() {
           <Route path="/" element={<Dashboard userName={user.name} />} />
           <Route path="/live-map" element={<LiveMap />} />
           <Route path="/bins" element={<Bins userRole={user.role} />} />
-          <Route path="/alerts" element={<Dashboard userName={user.name} />} />
+          <Route path="/alerts" element={<Alerts userId={user.id} />} />
           <Route path="/routes" element={<Dashboard userName={user.name} />} />
           <Route path="/live-tracking" element={<Dashboard userName={user.name} />} />
           <Route path="/collectors" element={<Dashboard userName={user.name} />} />

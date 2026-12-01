@@ -30,7 +30,7 @@ const navigation = [
   { label: "Overview", icon: LayoutDashboard },
   { label: "Live Map", icon: Map, badge: "24" },
   { label: "Bins", icon: Trash },
-  { label: "Alerts", icon: TriangleExclamationPoint, badge: "3" },
+  { label: "Alerts", icon: TriangleExclamationPoint },
   { label: "Routes", icon: Route },
   { label: "Live Tracking", icon: RadioTower },
   { label: "Collectors", icon: Users },
