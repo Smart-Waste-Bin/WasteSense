@@ -5,6 +5,7 @@ import { Separator } from "../ui/separator";
 import { SidebarTrigger } from "../ui/sidebar";
 import { SearchBar, type SearchSuggestion } from "../ui/search-bar";
 import type { AuthUser } from "@/auth";
+import { useActiveAlerts } from "@/hooks/use-active-alerts";
 import { ProfileMenu } from "./profile-menu";
 
 type NavbarProps = {
@@ -16,6 +17,10 @@ type NavbarProps = {
 
 function Navbar({ activePage, onNavigate, onSignOut, user }: NavbarProps) {
   const [searchQuery, setSearchQuery] = React.useState("");
+  const canSeeAlerts = user.role === "admin" || user.role === "supervisor";
+  const { data: activeAlerts = [] } = useActiveAlerts(canSeeAlerts);
+  // Open = not acknowledged yet. Acknowledged alerts have already been seen.
+  const openCount = activeAlerts.filter((alert) => alert.state === "open").length;
   const searchSuggestions: SearchSuggestion[] = [
     { id: "1", label: "Library entrance", description: "Bin" },
     { id: "2", label: "Science block", description: "Bin" },
@@ -41,14 +46,28 @@ function Navbar({ activePage, onNavigate, onSignOut, user }: NavbarProps) {
         </div>
       </div>
       <div className="ml-4 flex shrink-0 items-center gap-2 sm:gap-4">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative rounded-xl text-slate-400"
-        >
-          <Bell size={20} />
-          <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-emerald-500 ring-2 ring-white" />
-        </Button>
+        {canSeeAlerts && (
+          <Button
+            variant="ghost"
+            size="icon"
+            className={`relative rounded-xl ${
+              activePage === "Alerts" ? "bg-slate-100 text-slate-700" : "text-slate-400"
+            }`}
+            aria-label={
+              openCount > 0
+                ? `Alerts, ${openCount} open`
+                : "Alerts, none open"
+            }
+            onClick={() => onNavigate("Alerts")}
+          >
+            <Bell size={20} />
+            {openCount > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white tabular-nums ring-2 ring-white">
+                {openCount > 99 ? "99+" : openCount}
+              </span>
+            )}
+          </Button>
+        )}
         <div className="hidden h-8 w-px bg-slate-200 sm:block" />
         <ProfileMenu
           user={user}

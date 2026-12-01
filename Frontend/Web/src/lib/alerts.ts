@@ -20,6 +20,7 @@ type AlertsPage = { items: Alert[]; total: number }
 
 // Every alerts query starts with this key, so live events can reload all of them at once.
 export const ALERTS_QUERY_KEY = ["alerts"] as const
+export const ACTIVE_ALERTS_QUERY_KEY = [...ALERTS_QUERY_KEY, "active"] as const
 
 // A 404 means the server has no alerts endpoint yet, so the page shows "no alerts"
 // instead of an error. Any other failure is still an error.

@@ -16,11 +16,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLiveBins } from "@/hooks/use-live-bins";
-import { useLiveEvents } from "@/hooks/use-live-events";
+import { useActiveAlerts } from "@/hooks/use-active-alerts";
 import {
   acknowledgeAlert,
   ALERTS_QUERY_KEY,
-  fetchActiveAlerts,
   fetchResolvedAlerts,
   resolveAlert,
   type Alert,
@@ -279,10 +278,7 @@ function Alerts({ userId }: AlertsProps) {
   const queryClient = useQueryClient();
   const { data: bins = [] } = useLiveBins();
 
-  const activeQuery = useQuery({
-    queryKey: [...ALERTS_QUERY_KEY, "active"],
-    queryFn: fetchActiveAlerts,
-  });
+  const activeQuery = useActiveAlerts();
   const resolvedQuery = useQuery({
     queryKey: [...ALERTS_QUERY_KEY, "resolved"],
     queryFn: () => fetchResolvedAlerts(),
@@ -294,10 +290,6 @@ function Alerts({ userId }: AlertsProps) {
   }, []);
 
   const reloadAlerts = () => void queryClient.invalidateQueries({ queryKey: ALERTS_QUERY_KEY });
-
-  useLiveEvents((event) => {
-    if (event.type === "alert_created" || event.type === "alert_updated") reloadAlerts();
-  }, reloadAlerts);
 
   const action = useMutation({
     mutationFn: ({ alert, kind }: { alert: Alert; kind: "acknowledge" | "resolve" }) =>
