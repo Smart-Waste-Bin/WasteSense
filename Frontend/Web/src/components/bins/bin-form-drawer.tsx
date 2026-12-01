@@ -56,8 +56,8 @@ function validateBinForm(form: FormValues, isNew: boolean): FormErrors {
   }
   if (!form.name.trim()) errors.name = "Enter a name."
   const depth = Number(form.depth_cm)
-  if (!form.depth_cm.trim() || !Number.isFinite(depth) || depth < 30 || depth > 200) {
-    errors.depth_cm = "Depth must be between 30 and 200 cm."
+  if (!form.depth_cm.trim() || !Number.isFinite(depth) || depth < 10 || depth > 200) {
+    errors.depth_cm = "Depth must be between 10 and 200 cm."
   }
   const volume = Number(form.volume_l)
   if (!form.volume_l.trim() || !Number.isFinite(volume) || volume <= 0) {
@@ -188,7 +188,7 @@ function BinForm({ bin, onCancel, onSaved }: BinFormProps) {
               <Field label="Depth (cm)" error={errors.depth_cm}>
                 <Input
                   type="number"
-                  min="30"
+                  min="10"
                   max="200"
                   value={form.depth_cm}
                   aria-invalid={Boolean(errors.depth_cm)}
