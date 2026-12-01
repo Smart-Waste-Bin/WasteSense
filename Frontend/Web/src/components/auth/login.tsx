@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import NotchedHeroCard from "./NotchedHeroCard";
@@ -11,6 +12,7 @@ function Login({ onLogin }: { onLogin: (user: AuthUser) => void }) {
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -34,30 +36,30 @@ function Login({ onLogin }: { onLogin: (user: AuthUser) => void }) {
   }
 
   return (
-    <div className="min-h-screen -my-8 flex justify-center items-center bg-[#f5f5f5] p-6">
-      <main className="flex w-[70%] rounded-lg shadow-lg ">
+    <div className="min-h-screen -my-8 flex justify-center items-center bg-[#f5f5f5] p-4 sm:p-6">
+      <main className="flex w-full max-w-md rounded-lg shadow-lg lg:w-[70%] lg:max-w-none">
         <section className="relative hidden  overflow-hidden rounded-l-lg bg-white p-12 text-white lg:flex lg:w-[48%] lg:flex-col lg:justify-between">
           <NotchedHeroCard
             src={Hero}
             alt="City skyline seen through an open door"
           />
         </section>
-        <section className="flex flex-1 items-center justify-center bg-white px-6 py-12 rounded-r-lg">
+        <section className="flex flex-1 items-center justify-center rounded-lg bg-white px-5 py-8 sm:px-6 sm:py-12 lg:rounded-l-none">
           <div className="w-full max-w-[410px]">
-            <div className="flex items-center gap-2 mb-6 ">
-              <img src={Logo} className="ml-35  h-10 w-10  rounded-sm" />
+            <div className="mb-6 flex items-center justify-center gap-2">
+              <img src={Logo} alt="" className="h-10 w-10 rounded-sm" />
               <p className="font-logo tracking-tight text-2xl font-bold text-slate-950">
                 Smart<span className="text-emerald-700">Bin</span>
               </p>
             </div>
 
-            <h2 className="text-3xl font-bold tracking-tight text-slate-950">
+            <h2 className="text-2xl font-bold tracking-tight text-slate-950 sm:text-3xl">
               Welcome Back
             </h2>
             <p className="text-sm leading-6 text-slate-500">
               Access your live waste management overview.
             </p>
-            <form className="mt-9 space-y-5" onSubmit={handleSubmit}>
+            <form className="mt-6 space-y-5 sm:mt-9" onSubmit={handleSubmit}>
               <label className="block text-sm font-semibold text-slate-700">
                 Email or phone
                 <Input
@@ -72,15 +74,25 @@ function Login({ onLogin }: { onLogin: (user: AuthUser) => void }) {
               </label>
               <label className="block text-sm font-semibold text-slate-700">
                 Password
-                <Input
-                  required
-                  type="password"
-                  placeholder="Enter your password"
-                  className="mt-2"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  autoComplete="current-password"
-                />
+                <div className="relative mt-2">
+                  <Input
+                    required
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Enter your password"
+                    className="pr-10"
+                    value={password}
+                    onChange={(event) => setPassword(event.target.value)}
+                    autoComplete="current-password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-slate-600"
+                  >
+                    {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                  </button>
+                </div>
               </label>
               <div className="flex items-center justify-between text-sm">
                 <label className="flex items-center gap-2 text-slate-500">

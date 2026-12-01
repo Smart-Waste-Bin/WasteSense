@@ -7,10 +7,10 @@ to each other. If the code and this file disagree, this file wins and the code g
 
 | | |
 | --- | --- |
-| Version | 1.5 |
-| Date | 2026-11-25 |
+| Version | 1.7 |
+| Date | 2026-11-29 |
 | Status | Draft - awaiting approval |
-| Tickets | SET-03 (FR-04, FR-15), AUTH-01 (FR-24, FR-26, FR-27), BE-02 (FR-10, FR-11), AUTH-03, BE-04 (FR-15, FR-33) |
+| Tickets | SET-03 (FR-04, FR-15), AUTH-01 (FR-24, FR-26, FR-27), BE-02 (FR-10, FR-11), AUTH-03, BE-04 (FR-15, FR-33), ALR-01 (FR-19, FR-20, FR-21), ALR-02 API (FR-22), ALR-03 API (FR-23) |
 
 ### Approval
 
@@ -39,6 +39,8 @@ to each other. If the code and this file disagree, this file wins and the code g
 | 1.3 | AUTH-03 | My profile: `PATCH /api/me` (name, phone), `POST /api/me/password` (change password, new error code `wrong_password`), `PUT` and `DELETE /api/me/photo` (profile photo). `GET /api/me` has `photo_url`. Password change moved out of `PATCH /api/me` into its own endpoint. No reset link (no email or domain yet). |
 | 1.4 | BE-04 | Locations are `{lat, lng}` instead of `{lat, lon}` (the BE-04 ticket says `lng`). New `GET /api/stats/overview`. `GET /api/bins/{id}/readings` takes `bucket=raw\|hour`, and its `size` goes up to 1000 so 30 days of hours fit in one page. `GET /api/bins` takes `q` (search in ID and name). The contract was never approved and no frontend code used `lon`, so the rename is 1.4, not 2.0. |
 | 1.5 | BE-06 | Real-time monitoring: the device measures about every second and sends a reading when `fill` changes by 2 or more, plus a heartbeat reading if nothing was sent for `reporting_interval_s` (section 3). Message format unchanged, so nothing changes for the backend or the frontend. |
+| 1.6 | ALR-01 | Alert rules: when the backend opens and resolves `due`, `urgent`, `offline` and `battery` alerts by itself. New notification type `alert`. An alert the backend resolves is sent as `alert_updated`. |
+| 1.7 | ALR-02 API, ALR-03 API | `GET /api/alerts` filters and sorting, `POST /api/alerts/{id}/acknowledge` and `POST /api/alerts/{id}/resolve` details. New alert field `resolved_by` (`null` when the backend resolved it). `GET /api/notifications` (with an `unread` count), `POST /api/notifications/{id}/read` and `POST /api/notifications/read-all` details. |
 
 ## 1. Naming and common rules
 
@@ -1048,7 +1050,8 @@ Fields come from `Backend/app/models/alerts.py`:
       "created_at": "2026-11-07T08:30:05Z",
       "acknowledged_by": null,
       "acknowledged_at": null,
-      "resolved_at": null
+      "resolved_at": null,
+      "resolved_by": null
     },
     {
       "id": 38,
@@ -1059,7 +1062,8 @@ Fields come from `Backend/app/models/alerts.py`:
       "created_at": "2026-11-07T07:45:00Z",
       "acknowledged_by": "9a2c4e6f-1b3d-4f58-a7c9-0e2b4d6f8a10",
       "acknowledged_at": "2026-11-07T07:52:10Z",
-      "resolved_at": null
+      "resolved_at": null,
+      "resolved_by": null
     }
   ],
   "total": 2
@@ -1071,6 +1075,93 @@ Fields come from `Backend/app/models/alerts.py`:
 | `type` | `due`, `urgent`, `offline`, `battery` |
 | `state` | `open`, `acknowledged`, `resolved` |
 | `acknowledged_by` | user UUID, or `null` |
+| `resolved_by` | user UUID, or `null` when the backend resolved it by itself (or it is not resolved) |
+
+- `state` and `type` take one value or a comma list: `?type=due,urgent` gives both.
+  An unknown value gives `422 validation_error`.
+- `bin_id`: only that bin's alerts.
+- `sort`: `-created_at` (default, newest first) or `created_at`.
+
+### `POST /api/alerts/{id}/acknowledge`
+
+No body. Sets `state` to `acknowledged`, `acknowledged_by` to the user and `acknowledged_at`
+to now, and sends `alert_updated`. Response `200`: the alert (same as one item above).
+
+- Already acknowledged: `200` with the alert unchanged (the first person and time stay).
+- Already resolved: `409 conflict`.
+- No alert with this ID: `404 not_found`.
+
+### `POST /api/alerts/{id}/resolve`
+
+No body. Sets `state` to `resolved`, `resolved_by` to the user and `resolved_at` to now,
+and sends `alert_updated`. Response `200`: the alert. Works on `open` and `acknowledged`.
+
+- Already resolved: `200` with the alert unchanged.
+- No alert with this ID: `404 not_found`.
+
+### Alert rules
+
+The backend opens and resolves alerts by itself, right after the bin's status is updated
+(after each stored reading, an `offline` status message, and the 60 s offline check).
+
+| Type | Opens when | Resolves by itself when |
+| --- | --- | --- |
+| `due` | `fill` goes from under the due threshold to at or over it | `fill` is under 20 (emptied) |
+| `urgent` | `fill` goes from under the urgent threshold to at or over it | `fill` is under 20 (emptied) |
+| `offline` | the bin's status becomes `offline` | a reading comes in again |
+| `battery` | `battery` goes from 20 or more to under 20 | `battery` is over 30 |
+
+- The thresholds are the bin's own `due_threshold` and `urgent_threshold`, or the values from
+  `settings` when those are `null` (the same ones the bin's status uses).
+  A bin's first reading counts as coming from 0, so a first reading of 75 opens `due`.
+- Only one open or acknowledged alert per bin and type. So fill 65, 72, 75, 74 opens one
+  `due` alert, not three. After it is resolved, the next crossing opens a new one.
+- A bin in maintenance gets no new alerts.
+- Every new alert is sent as `alert_created`, and every active supervisor gets a saved
+  `notification` of type `alert`, with `data` `{"alert_id": 41, "bin_id": "BIN-001", "alert_type": "due"}`.
+  Its `title` is `Bin due for collection`, `Bin urgent`, `Bin offline` or `Low battery`, and its
+  `body` is the alert's `message`.
+- An alert the backend resolves is sent as `alert_updated` with `state` `resolved`.
+
+### `GET /api/notifications`
+
+My own notifications, newest first (every role). Filter `is_read=true` or `is_read=false`,
+plus `page` and `size`. Response `200`:
+
+```json
+{
+  "items": [
+    {
+      "id": 15,
+      "type": "alert",
+      "title": "Bin due for collection",
+      "body": "BIN-001 is 72% full.",
+      "data": {
+        "alert_id": 41,
+        "bin_id": "BIN-001",
+        "alert_type": "due"
+      },
+      "is_read": false,
+      "created_at": "2026-11-07T08:30:05Z"
+    }
+  ],
+  "total": 1,
+  "unread": 1
+}
+```
+
+- Items are the same as the `notification` WebSocket event's `data`.
+- `unread` is how many of my notifications are not read, whatever the filter (for the bell's count).
+- Nobody ever sees another user's notifications.
+
+### `POST /api/notifications/{id}/read`
+
+No body. Marks one of my notifications as read. Response `200`: the notification. Already
+read: `200`, unchanged. Someone else's, or no such ID: `404 not_found`.
+
+### `POST /api/notifications/read-all`
+
+No body. Marks all of mine as read. Response `200`: `{"updated": 3}` (how many changed).
 
 ## 7. WebSocket
 
@@ -1132,7 +1223,8 @@ No reply is needed. If a client gets nothing for 60 seconds, it reconnects.
     "created_at": "2026-11-07T08:30:05Z",
     "acknowledged_by": null,
     "acknowledged_at": null,
-    "resolved_at": null
+    "resolved_at": null,
+    "resolved_by": null
   },
   "ts": "2026-11-07T08:30:05Z"
 }
@@ -1152,7 +1244,8 @@ No reply is needed. If a client gets nothing for 60 seconds, it reconnects.
     "created_at": "2026-11-07T08:30:05Z",
     "acknowledged_by": "9a2c4e6f-1b3d-4f58-a7c9-0e2b4d6f8a10",
     "acknowledged_at": "2026-11-07T08:34:00Z",
-    "resolved_at": null
+    "resolved_at": null,
+    "resolved_by": null
   },
   "ts": "2026-11-07T08:34:00Z"
 }

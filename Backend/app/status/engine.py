@@ -12,6 +12,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.alerts.rules import after_offline
 from app.core import events
 from app.models import Bin, Setting
 from app.models.enums import BinStatus
@@ -119,6 +120,7 @@ def mark_offline_bins(session: Session, now: datetime) -> list[str]:
     ).all()
 
     changed = []
+    alert_changes = []
     for the_bin in bins:
         settings = settings_for(the_bin, global_settings)
         new_status = compute_status(
@@ -131,8 +133,13 @@ def mark_offline_bins(session: Session, now: datetime) -> list[str]:
         if new_status == BinStatus.OFFLINE:
             the_bin.status = new_status.value
             changed.append(the_bin)
+            minutes = f"{settings.offline_timeout_min:g}"
+            message = f"{the_bin.id} has not reported for {minutes} minutes."
+            alert_changes.append(after_offline(session, the_bin, message, now))
 
     session.commit()
     for the_bin in changed:
         events.emit("bin_updated", bin_updated_data(the_bin))
+    for changes in alert_changes:
+        changes.emit()
     return [the_bin.id for the_bin in changed]
