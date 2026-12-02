@@ -197,7 +197,7 @@ export async function login(loginName: string, password: string, rememberMe: boo
   })
   const data = (await response.json()) as LoginResponse
   storeTokens(data.access_token, data.refresh_token, rememberMe)
-  return data.user
+  return (await getCurrentUser()) ?? data.user
 }
 
 export async function refreshSession() {
@@ -222,7 +222,11 @@ export async function getCurrentUser() {
     return (await response.json()) as AuthUser
   } catch {
     try {
-      return await refreshSession()
+      await refreshSession()
+      const response = await apiRequest("/api/me", {
+        headers: { Authorization: `Bearer ${getAccessToken()}` },
+      })
+      return (await response.json()) as AuthUser
     } catch {
       clearStoredTokens()
       return null
