@@ -3,15 +3,10 @@ import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  BatteryLow,
   BellOff,
   Check,
-  ChevronUp,
   Clock,
   Route,
-  TriangleAlert,
-  WifiOff,
-  type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -22,12 +17,12 @@ import {
   ALERTS_QUERY_KEY,
   fetchResolvedAlerts,
   resolveAlert,
+  TYPE_THEME,
   type Alert,
   type AlertType,
 } from "@/lib/alerts";
 import type { Bin } from "@/lib/bins";
 import { formatRelativeTime } from "@/lib/relative-time";
-import { STATUS_THEME } from "@/lib/theme";
 
 type AlertsProps = {
   userId: string;
@@ -42,21 +37,6 @@ const URGENT_THRESHOLD = 90;
 
 // Most serious first. Within a type, newest first (the API already sorts by -created_at).
 const TYPE_ORDER: Record<AlertType, number> = { urgent: 0, due: 1, offline: 2, battery: 3 };
-
-type TypeTheme = {
-  badge: string;
-  icon: LucideIcon;
-  color: string;
-};
-
-const BATTERY_COLOR = STATUS_THEME.filling.color;
-
-const TYPE_THEME: Record<AlertType, TypeTheme> = {
-  urgent: { badge: "Full · Urgent", icon: TriangleAlert, color: STATUS_THEME.urgent.color },
-  due: { badge: "Full · Due", icon: ChevronUp, color: STATUS_THEME.due.color },
-  offline: { badge: "Offline", icon: WifiOff, color: STATUS_THEME.offline.color },
-  battery: { badge: "Low battery", icon: BatteryLow, color: BATTERY_COLOR },
-};
 
 const isFull = (alert: Alert) => alert.type === "due" || alert.type === "urgent";
 

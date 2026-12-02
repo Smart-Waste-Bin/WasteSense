@@ -37,8 +37,8 @@ function ProfileMenu({ onNavigate, onSignOut, user }: ProfileMenuProps) {
         <ChevronDown size={16} className="text-slate-400" />
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner side="bottom" align="end" sideOffset={8}>
-          <Menu.Popup className="z-50 min-w-48 rounded-xl border border-slate-200 bg-white p-1.5 text-sm text-slate-700 shadow-lg outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
+        <Menu.Positioner side="bottom" align="end" sideOffset={8} className="z-50">
+          <Menu.Popup className="min-w-48 rounded-xl border border-slate-200 bg-white p-1.5 text-sm text-slate-700 shadow-lg outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0">
             <Menu.Item
               onClick={() => onNavigate("Settings")}
               className="flex cursor-default items-center gap-2 rounded-lg px-3 py-2.5 outline-none data-highlighted:bg-emerald-50 data-highlighted:text-emerald-700"

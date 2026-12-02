@@ -1,4 +1,6 @@
+import { BatteryLow, ChevronUp, TriangleAlert, WifiOff, type LucideIcon } from "lucide-react"
 import { ApiError, apiGet, apiPost } from "./api"
+import { STATUS_THEME } from "./theme"
 
 // One alert from GET /api/alerts (contract section 6).
 export type AlertType = "due" | "urgent" | "offline" | "battery"
@@ -51,4 +53,19 @@ export function acknowledgeAlert(id: number) {
 
 export function resolveAlert(id: number) {
   return apiPost<Alert>(`/api/alerts/${id}/resolve`)
+}
+
+type TypeTheme = {
+  badge: string
+  icon: LucideIcon
+  color: string
+}
+
+const BATTERY_COLOR = STATUS_THEME.filling.color
+
+export const TYPE_THEME: Record<AlertType, TypeTheme> = {
+  urgent: { badge: "Full · Urgent", icon: TriangleAlert, color: STATUS_THEME.urgent.color },
+  due: { badge: "Full · Due", icon: ChevronUp, color: STATUS_THEME.due.color },
+  offline: { badge: "Offline", icon: WifiOff, color: STATUS_THEME.offline.color },
+  battery: { badge: "Low battery", icon: BatteryLow, color: BATTERY_COLOR },
 }
