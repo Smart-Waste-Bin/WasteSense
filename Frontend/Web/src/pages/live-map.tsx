@@ -65,7 +65,7 @@ export function LiveMap() {
         <StatusFilterMenu selected={visibleStatuses} counts={countByStatus(bins)} onToggle={handleToggle} />
       </div>
 
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-2xl border border-slate-200">
+      <div className="relative isolate min-h-0 flex-1 overflow-hidden rounded-2xl border border-slate-200">
         <BinMap
           bins={bins}
           selectedBinId={selectedBin?.id ?? null}
